@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TeckMart - Hệ Thống Theo Dõi Đơn Hàng</title>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background:#f5f5f5; color:#333;
+    }
+
+    /* Header */
+    header{
+      background:linear-gradient(135deg,#0066cc 0%,#0052a3 100%);
+      color:#fff;
+      box-shadow:0 2px 8px rgba(0,0,0,.1);
+      position:sticky; top:0; z-index:100;
+    }
+    .header-content{
+      max-width:1200px; margin:0 auto; padding:15px 20px;
+      display:flex; justify-content:space-between; align-items:center; gap:16px;
+    }
+    .logo{ font-size:24px; font-weight:700; display:flex; align-items:center; gap:10px; white-space:nowrap; }
+    .nav-menu{
+      display:flex; gap:22px; align-items:center; flex:1; margin-left:24px;
+      flex-wrap:wrap;
+    }
+    .nav-menu a, .nav-menu button{
+      color:#fff; text-decoration:none; cursor:pointer;
+      border:none; background:none; font-size:14px; transition:opacity .2s;
+    }
+    .nav-menu a:hover, .nav-menu button:hover{ opacity:.85; }
+    .user-info{ display:flex; align-items:center; gap:12px; }
+    .user-avatar{
+      width:36px; height:36px; background:rgba(255,255,255,.3);
+      border-radius:50%; display:flex; align-items:center; justify-content:center;
+      font-weight:700;
+    }
+    .logout-btn{
+      padding:6px 12px; background:rgba(255,255,255,.2); border-radius:4px;
+      border:none; color:#fff; cursor:pointer;
+    }
+
+    /* Breadcrumb */
+    .breadcrumb{
+      max-width:1200px; margin:15px auto; padding:0 20px;
+      font-size:13px; color:#666;
+    }
+    .hidden{ display:none !important; }
+
+    /* Container */
+    .container{ max-width:1200px; margin:20px auto; padding:0 20px; }
+
+    /* Login */
+    .login-container{ display:flex; justify-content:center; align-items:center; min-height:70vh; }
+    .login-box{
+      background:#fff; border-radius:8px; padding:40px; width:100%; max-width:400px;
+      box-shadow:0 2px 16px rgba(0,0,0,.1);
+    }
+    .login-box h2{ margin-bottom:30px; color:#0066cc; text-align:center; }
+    .form-group{ margin-bottom:20px; }
+    .form-group label{ display:block; margin-bottom:8px; font-weight:500; }
+    .form-group input, .input{
+      width:100%; padding:12px; border:1px solid #ddd; border-radius:4px;
+      font-size:14px; transition:border-color .2s;
+    }
+    .form-group input:focus, .input:focus{
+      outline:none; border-color:#0066cc; box-shadow:0 0 0 3px rgba(0,102,204,.1);
+    }
+
+    /* Buttons */
+    .btn{
+      padding:12px; border:none; border-radius:4px;
+      font-size:16px; font-weight:600; cursor:pointer; transition:all .2s;
+    }
+    .btn-primary{ background:#0066cc; color:#fff; width:100%; }
+    .btn-primary:hover{ background:#0052a3; transform:translateY(-1px); box-shadow:0 4px 12px rgba(0,102,204,.25); }
+    .btn-secondary{ background:#f5f5f5; color:#333; border:1px solid #ddd; }
+    .btn-secondary:hover{ background:#efefef; }
+    .btn-small{ padding:8px 16px; font-size:14px; width:auto; }
+
+    /* Cards */
+    .card{
+      background:#fff; border-radius:8px; padding:16px; margin-bottom:16px;
+      box-shadow:0 1px 4px rgba(0,0,0,.08); transition:all .2s;
+    }
+    .card:hover{ box-shadow:0 2px 8px rgba(0,0,0,.12); }
+    .card-clickable{ cursor:pointer; }
+
+    /* Orders */
+    .orders-grid{ display:grid; gap:16px; }
+    .order-card{
+      display:grid; grid-template-columns:1fr auto; gap:20px; align-items:start;
+    }
+    .order-info h3{ margin-bottom:8px; color:#0066cc; }
+    .order-item{ font-size:13px; color:#666; margin:4px 0; }
+
+    /* Badge */
+    .badge{
+      display:inline-block; padding:4px 12px; border-radius:12px;
+      font-size:12px; font-weight:600;
+    }
+    .badge-pending{ background:#fff3cd; color:#856404; }
+    .badge-processing{ background:#cfe2ff; color:#084298; }
+    .badge-delivered{ background:#d1e7dd; color:#0f5132; }
+    .badge-returned{ background:#f8d7da; color:#842029; }
+    .badge-completed{ background:#d1e7dd; color:#0f5132; }
+
+    /* Timeline */
+    .timeline{ position:relative; padding:20px 0; }
+    .timeline-item{ display:flex; margin-bottom:24px; position:relative; }
+    .timeline-item:not(:last-child)::before{
+      content:""; position:absolute; left:11px; top:40px; width:2px;
+      height:calc(100% + 24px); background:#e0e0e0;
+    }
+    .timeline-item.active:not(:last-child)::before{ background:#0066cc; }
+    .timeline-dot{
+      width:24px; height:24px; border-radius:50%;
+      background:#fff; border:3px solid #e0e0e0;
+      margin-right:16px; flex-shrink:0; margin-top:2px;
+      display:flex; align-items:center; justify-content:center;
+      font-size:12px; font-weight:700; color:#666;
+    }
+    .timeline-item.active .timeline-dot{ background:#0066cc; border-color:#0066cc; color:#fff; }
+    .timeline-item.completed .timeline-dot{ background:#28a745; border-color:#28a745; color:#fff; }
+    .timeline-content h4{ margin:0 0 4px 0; font-size:14px; }
+    .timeline-content p{ font-size:13px; color:#999; margin:0; }
+    .timeline-item.active .timeline-content h4{ color:#0066cc; }
+
+    /* Modal */
+    .modal{
+      display:none; position:fixed; inset:0; background:rgba(0,0,0,.5);
+      z-index:1000; align-items:center; justify-content:center;
+      animation:fadeIn .2s;
+    }
+    .modal.active{ display:flex; }
+    @keyframes fadeIn{ from{opacity:0} to{opacity:1} }
+    .modal-content{
+      background:#fff; border-radius:8px;
+      width:90%; max-width:600px; max-height:90vh; overflow:auto;
+      animation:slideUp .2s;
+    }
+    @keyframes slideUp{ from{transform:translateY(12px); opacity:0} to{transform:translateY(0); opacity:1} }
+    .modal-header{
+      padding:20px; border-bottom:1px solid #eee;
+      display:flex; justify-content:space-between; align-items:center;
+    }
+    .modal-header h3{ color:#0066cc; }
+    .close-btn{ background:none; border:none; font-size:24px; cursor:pointer; color:#999; }
+    .modal-body{ padding:20px; }
+    .modal-footer{
+      padding:20px; border-top:1px solid #eee;
+      display:flex; gap:12px; justify-content:flex-end; flex-wrap:wrap;
+    }
+
+    /* Return form */
+    .return-form-section{ margin-bottom:18px; }
+    .return-form-section label{ font-weight:600; margin-bottom:8px; display:block; }
+    .return-form-section select,
+    .return-form-section textarea{
+      width:100%; padding:10px; border:1px solid #ddd; border-radius:4px; font-size:14px; font-family:inherit;
+    }
+    .return-form-section textarea{ min-height:100px; resize:vertical; }
+    .checkbox-group{ display:flex; flex-direction:column; gap:12px; }
+    .checkbox-item{ display:flex; align-items:center; gap:8px; }
+    .checkbox-item input{ width:18px; height:18px; cursor:pointer; }
+    .checkbox-item label{ margin:0; cursor:pointer; flex:1; }
+
+    /* Product item in order detail */
+    .product-item{
+      display:grid; grid-template-columns:80px 1fr;
+      gap:12px; margin-bottom:12px; padding-bottom:12px;
+      border-bottom:1px solid #f0f0f0;
+    }
+    .product-item:last-child{ border-bottom:none; margin-bottom:0; padding-bottom:0; }
+    .product-image{
+      width:80px; height:80px; background:#f5f5f5; border-radius:4px;
+      display:flex; align-items:center; justify-content:center; color:#999; font-size:22px;
+    }
+    .product-info h4{ margin:0 0 4px 0; font-size:14px; }
+    .product-info p{ font-size:12px; color:#666; margin:2px 0; }
+    .product-price{ color:#0066cc; font-weight:700; margin-top:4px; }
+
+    /* Section title */
+    .section-title{
+      font-size:18px; font-weight:600; color:#333;
+      margin-bottom:16px; padding-bottom:12px; border-bottom:2px solid #0066cc;
+    }
+
+    /* Returns list */
+    .return-list{ display:grid; gap:16px; }
+    .return-item{
+      padding:16px; border:1px solid #eee; border-radius:6px;
+      cursor:pointer; transition:all .2s;
+    }
+    .return-item:hover{ border-color:#0066cc; background:#f9f9f9; }
+    .return-item-header{ display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:10px; flex-wrap:wrap; }
+    .return-id{ font-weight:600; color:#0066cc; }
+    .return-date{ font-size:12px; color:#999; }
+    .return-reason{ font-size:13px; color:#666; margin-bottom:8px; }
+
+    /* Products grid page */
+    .products-grid{
+      display:grid;
+      grid-template-columns:repeat(4, minmax(0, 1fr));
+      gap:16px;
+    }
+    .product-card{
+      border:1px solid #eee; border-radius:8px;
+      padding:14px; background:#fff;
+      box-shadow:0 1px 4px rgba(0,0,0,.06);
+      transition:all .2s;
+    }
+    .product-card:hover{
+      transform:translateY(-2px);
+      box-shadow:0 2px 10px rgba(0,0,0,.10);
+      border-color:#0066cc;
+    }
+    .product-top{ display:flex; gap:12px; align-items:flex-start; }
+    .product-emoji{
+      width:46px;height:46px; display:flex; align-items:center; justify-content:center;
+      background:#f5f5f5; border-radius:8px; font-size:22px;
+    }
+    .product-name{ font-weight:700; margin:0 0 4px 0; }
+    .product-meta{ font-size:12px; color:#777; margin:2px 0; }
+    .product-price2{ color:#0066cc; font-weight:700; margin-top:8px; }
+
+    /* Responsive */
+    @media (max-width: 1024px){ .products-grid{ grid-template-columns:repeat(3,1fr);} }
+    @media (max-width: 768px){
+      .order-card{ grid-template-columns:1fr; }
+      .nav-menu{ margin-left:10px; gap:12px; }
+      .modal-content{ width:95%; max-height:95vh; }
+      .product-item{ grid-template-columns:60px 1fr; }
+      .product-image{ width:60px; height:60px; }
+      .products-grid{ grid-template-columns:repeat(2,1fr); }
+      .header-content{ flex-wrap:wrap; justify-content:center; }
+      .nav-menu{ justify-content:center; }
+      .user-info{ justify-content:center; width:100%; }
+    }
+    @media (max-width: 420px){ .products-grid{ grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <header>
+    <div class="header-content">
+      <div class="logo">📦 TeckMart</div>
+
+      <nav class="nav-menu">
+        <a href="#" onclick="goToHome()">Trang chủ</a>
+        <a href="#" onclick="goToOrders()">Đơn hàng</a>
+        <a href="#" onclick="goToReturns()">Đổi trả</a>
+        <a href="#" onclick="goToProducts()">Sản phẩm</a>
+        <a href="#" onclick="goToSystems()">Hệ thống</a>
+      </nav>
+
+      <div class="user-info">
+        <span id="currentUser" style="font-size:14px;"></span>
+        <div class="user-avatar" id="userAvatar"></div>
+        <button class="logout-btn" onclick="logout()">Đăng xuất</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Breadcrumb -->
+  <div class="breadcrumb hidden" id="breadcrumb"></div>
+
+  <!-- Main Container -->
+  <div class="container">
+
+    <!-- Login Screen -->
+    <div id="loginScreen" class="login-container">
+      <div class="login-box">
+        <h2>Đăng Nhập TechMart</h2>
+        <div class="form-group">
+          <label>Tên người dùng</label>
+          <input type="text" id="username" placeholder="Nhập tên người dùng" value="customer001">
+        </div>
+        <div class="form-group">
+          <label>Mật khẩu</label>
+          <input type="password" id="password" placeholder="Nhập mật khẩu" value="123456">
+        </div>
+        <button class="btn btn-primary" onclick="login()">Đăng Nhập</button>
+        <p style="text-align:center; margin-top:16px; font-size:13px; color:#999;">
+          Demo: customer001 / 123456
+        </p>
+      </div>
+    </div>
+
+    <!-- Home Screen -->
+    <div id="homeScreen" class="hidden">
+      <h2 style="margin-bottom:24px; color:#333;">
+        Xin chào, <span id="greetingName"></span>! 👋
+      </h2>
+
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(250px, 1fr)); gap:16px; margin-bottom:32px;">
+        <div class="card" style="background:linear-gradient(135deg,#e3f2fd 0%,#bbdefb 100%); border-left:4px solid #0066cc;">
+          <div style="font-size:24px; color:#0066cc; font-weight:bold;" id="totalOrders">0</div>
+          <div style="color:#666; font-size:14px;">Tổng đơn hàng</div>
+        </div>
+        <div class="card" style="background:linear-gradient(135deg,#fff3e0 0%,#ffe0b2 100%); border-left:4px solid #ff9800;">
+          <div style="font-size:24px; color:#ff9800; font-weight:bold;" id="processingOrders">0</div>
+          <div style="color:#666; font-size:14px;">Đang xử lý</div>
+        </div>
+        <div class="card" style="background:linear-gradient(135deg,#f3e5f5 0%,#e1bee7 100%); border-left:4px solid #9c27b0;">
+          <div style="font-size:24px; color:#9c27b0; font-weight:bold;" id="returnRequests">0</div>
+          <div style="color:#666; font-size:14px;">Yêu cầu đổi trả</div>
+        </div>
+      </div>
+
+      <div class="section-title">Đơn Hàng Gần Đây</div>
+      <div class="orders-grid" id="ordersGrid"></div>
+    </div>
+
+    <!-- Orders Screen -->
+    <div id="ordersScreen" class="hidden">
+      <h2 style="margin-bottom:24px;">Danh sách đơn hàng</h2>
+      <div class="orders-grid" id="allOrdersGrid"></div>
+    </div>
+
+    <!-- Order Detail Screen -->
+    <div id="orderDetailScreen" class="hidden">
+      <button class="btn btn-secondary btn-small" onclick="goToOrders()" style="margin-bottom:20px;">← Quay lại</button>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:start; margin-bottom:20px; gap:12px; flex-wrap:wrap;">
+          <div>
+            <h2 id="detailOrderId" style="color:#0066cc; margin-bottom:8px;"></h2>
+            <p style="color:#999; margin:4px 0;" id="detailOrderDate"></p>
+            <p style="color:#999; margin:4px 0;" id="detailOrderTotal"></p>
+          </div>
+          <span class="badge" id="detailOrderStatus"></span>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-bottom:24px;">
+          <div>
+            <h4 style="margin-bottom:12px;">Người nhận</h4>
+            <p id="detailRecipient" style="font-size:13px; color:#666; white-space:pre-line;"></p>
+            <p id="detailAddress" style="font-size:13px; color:#666; margin-top:4px;"></p>
+          </div>
+          <div>
+            <h4 style="margin-bottom:12px;">Thông tin giao hàng</h4>
+            <p id="detailShippingInfo" style="font-size:13px; color:#666; white-space:pre-line;"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:20px;">
+        <h3 style="margin-bottom:16px;">Sản phẩm</h3>
+        <div id="detailProducts"></div>
+      </div>
+
+      <div class="card" style="margin-top:20px;">
+        <h3 style="margin-bottom:16px;">Trạng thái giao hàng</h3>
+        <div class="timeline" id="detailTimeline"></div>
+      </div>
+
+      <div style="margin-top:20px;">
+        <button class="btn btn-primary" onclick="openReturnModal()" id="returnBtn" style="width:100%;">Tạo yêu cầu đổi trả</button>
+      </div>
+    </div>
+
+    <!-- Returns Screen -->
+    <div id="returnsScreen" class="hidden">
+      <h2 style="margin-bottom:24px;">Yêu cầu đổi trả của tôi</h2>
+      <div id="returnsList" class="return-list"></div>
+      <div id="emptyReturns" class="card" style="text-align:center; padding:40px;">
+        <p style="color:#999;">Chưa có yêu cầu đổi trả</p>
+      </div>
+    </div>
+
+    <!-- Return Detail Screen -->
+    <div id="returnDetailScreen" class="hidden">
+      <button class="btn btn-secondary btn-small" onclick="goToReturns()" style="margin-bottom:20px;">← Quay lại</button>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:start; margin-bottom:20px; gap:12px; flex-wrap:wrap;">
+          <div>
+            <h2 id="returnDetailId" style="color:#0066cc; margin-bottom:8px;"></h2>
+            <p style="color:#999; margin:4px 0;" id="returnDetailDate"></p>
+          </div>
+          <span class="badge" id="returnDetailStatus"></span>
+        </div>
+
+        <div>
+          <h4 style="margin-bottom:8px;">Lý do đổi trả</h4>
+          <p id="returnDetailReason" style="font-size:13px; color:#666;"></p>
+        </div>
+
+        <div style="margin-top:16px;">
+          <h4 style="margin-bottom:8px;">Mô tả tình trạng</h4>
+          <p id="returnDetailDescription" style="font-size:13px; color:#666;"></p>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:20px;">
+        <h3 style="margin-bottom:16px;">Tiến trình xử lý</h3>
+        <div class="timeline" id="returnProcessTimeline"></div>
+      </div>
+    </div>
+
+    <!-- Products Screen -->
+    <div id="productsScreen" class="hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px;">
+        <h2 style="margin:0;">Tất cả sản phẩm</h2>
+        <button class="btn btn-primary btn-small" onclick="openAddProductModal()">+ Thêm sản phẩm</button>
+      </div>
+
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px;">
+        <input id="productSearch" class="input" style="flex:1;min-width:220px"
+               placeholder="Tìm theo tên / mã sản phẩm..." oninput="loadProducts()">
+        <select id="productSort" class="input" style="width:220px" onchange="loadProducts()">
+          <option value="newest">Mới nhất</option>
+          <option value="priceAsc">Giá tăng dần</option>
+          <option value="priceDesc">Giá giảm dần</option>
+          <option value="nameAsc">Tên A → Z</option>
+        </select>
+      </div>
+
+      <div class="products-grid" id="productsGrid"></div>
+
+      <div id="emptyProducts" class="card hidden" style="text-align:center;padding:40px;">
+        <p style="color:#999;">Chưa có sản phẩm nào. Hãy bấm “Thêm sản phẩm”.</p>
+      </div>
+    </div>
+
+    <!-- Systems Overview Screen -->
+    <div id="systemsScreen" class="hidden">
+      <h2 style="margin-bottom:24px;">Tổng quan hệ thống</h2>
+
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:16px; margin-bottom:24px;">
+        <div class="card" style="border-top:4px solid #0066cc;">
+          <h4 style="color:#0066cc; margin-bottom:8px;">OMS</h4>
+          <p style="font-size:12px; color:#666;">Order Management System</p>
+          <p style="font-size:12px; color:#999; margin-top:8px;" id="omsCount">Đơn hàng: 0</p>
+        </div>
+        <div class="card" style="border-top:4px solid #9c27b0;">
+          <h4 style="color:#9c27b0; margin-bottom:8px;">RMS</h4>
+          <p style="font-size:12px; color:#666;">Return Management System</p>
+          <p style="font-size:12px; color:#999; margin-top:8px;" id="rmsCount">Yêu cầu: 0</p>
+        </div>
+        <div class="card" style="border-top:4px solid #ff9800;">
+          <h4 style="color:#ff9800; margin-bottom:8px;">TMS</h4>
+          <p style="font-size:12px; color:#666;">Transportation Management</p>
+          <p style="font-size:12px; color:#999; margin-top:8px;" id="tmsCount">Lô hàng: 0</p>
+        </div>
+        <div class="card" style="border-top:4px solid #4caf50;">
+          <h4 style="color:#4caf50; margin-bottom:8px;">WMS</h4>
+          <p style="font-size:12px; color:#666;">Warehouse Management</p>
+          <p style="font-size:12px; color:#999; margin-top:8px;" id="wmsCount">Kiểm tra: 0</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-bottom:16px;">Dữ liệu hệ thống</h3>
+        <div style="font-size:13px; color:#666;">
+          <p style="margin:8px 0;"><strong>OMS:</strong> Quản lý <span id="systemOmsOrders">0</span> đơn hàng</p>
+          <p style="margin:8px 0;"><strong>RMS:</strong> <span id="systemRmsReturns">0</span> yêu cầu đổi trả</p>
+          <p style="margin:8px 0;"><strong>TMS:</strong> <span id="systemTmsShipments">0</span> lô giao hàng</p>
+          <p style="margin:8px 0;"><strong>WMS:</strong> <span id="systemWmsInspections">0</span> kiểm tra hàng</p>
+          <p style="margin:8px 0;"><strong>Catalog:</strong> <span id="systemProducts">0</span> sản phẩm</p>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:20px;">
+        <h3 style="margin-bottom:16px;">Luồng dữ liệu</h3>
+        <div style="font-size:13px; color:#666; line-height:1.8;">
+          <p>🛒 <strong>Đặt hàng:</strong> OMS ghi nhận → Gửi tới TMS để giao hàng</p>
+          <p>📦 <strong>Giao hàng:</strong> TMS theo dõi vận chuyển → Cập nhật OMS</p>
+          <p>↩️ <strong>Đổi trả:</strong> RMS tiếp nhận yêu cầu → TMS thu hồi hàng</p>
+          <p>🏪 <strong>Kiểm tra:</strong> WMS kiểm tra chất lượng → Cập nhật RMS kết quả</p>
+          <p>💰 <strong>Hoàn tiền:</strong> RMS thông báo → ERP xử lý hoàn tiền (mô phỏng)</p>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /container -->
+
+  <!-- Return Request Modal -->
+  <div id="returnModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Tạo yêu cầu đổi trả</h3>
+        <button class="close-btn" onclick="closeReturnModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="return-form-section">
+          <label>Chọn sản phẩm để đổi trả</label>
+          <select id="returnProductSelect">
+            <option value="">-- Chọn sản phẩm --</option>
+          </select>
+        </div>
+
+        <div class="return-form-section">
+          <label>Lý do đổi trả</label>
+          <select id="returnReason" required>
+            <option value="">-- Chọn lý do --</option>
+            <option value="Sản phẩm lỗi">Sản phẩm lỗi</option>
+            <option value="Sản phẩm bị hư hại">Sản phẩm bị hư hại</option>
+            <option value="Không đúng mô tả">Không đúng mô tả</option>
+            <option value="Kích thước không vừa">Kích thước không vừa</option>
+            <option value="Đặt nhầm">Đặt nhầm</option>
+            <option value="Không thích sản phẩm">Không thích sản phẩm</option>
+            <option value="Giá quá cao">Giá quá cao</option>
+          </select>
+        </div>
+
+        <div class="return-form-section">
+          <label>Mô tả tình trạng sản phẩm</label>
+          <textarea id="returnDescription" placeholder="Mô tả chi tiết tình trạng sản phẩm..."></textarea>
+        </div>
+
+        <div class="return-form-section">
+          <label>Tình trạng bao bì</label>
+          <div class="checkbox-group">
+            <div class="checkbox-item">
+              <input type="checkbox" id="originalPackage">
+              <label for="originalPackage">Còn bao bì nguyên vẹn</label>
+            </div>
+            <div class="checkbox-item">
+              <input type="checkbox" id="allAccessories">
+              <label for="allAccessories">Đầy đủ phụ kiện kèm theo</label>
+            </div>
+            <div class="checkbox-item">
+              <input type="checkbox" id="usedMinimal">
+              <label for="usedMinimal">Sử dụng rất ít (như mới)</label>
+            </div>
+          </div>
+        </div>
+
+        <div style="background:#f9f9f9; padding:12px; border-radius:4px; font-size:12px; color:#666;">
+          ℹ️ Sau khi gửi yêu cầu, hàng sẽ được TMS thu hồi. WMS sẽ kiểm tra và xác định kết quả trong 3-5 ngày làm việc (mô phỏng).
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeReturnModal()">Huỷ</button>
+        <button class="btn btn-primary" style="width:auto;" onclick="submitReturnRequest()">Gửi yêu cầu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Product Modal -->
+  <div id="addProductModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Thêm sản phẩm</h3>
+        <button class="close-btn" onclick="closeAddProductModal()">×</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="return-form-section">
+          <label>Mã sản phẩm (SKU)</label>
+          <input id="pSku" class="input" placeholder="VD: SP-001">
+        </div>
+
+        <div class="return-form-section">
+          <label>Tên sản phẩm</label>
+          <input id="pName" class="input" placeholder="VD: Bàn phím cơ">
+        </div>
+
+        <div class="return-form-section">
+          <label>Giá (VNĐ)</label>
+          <input id="pPrice" class="input" type="number" min="0" placeholder="VD: 499000">
+        </div>
+
+        <div class="return-form-section">
+          <label>Icon (emoji) (tuỳ chọn)</label>
+          <input id="pIcon" class="input" placeholder="VD: ⌨️ / 📱 / 🎧">
+        </div>
+
+        <div class="return-form-section">
+          <label>Mô tả (tuỳ chọn)</label>
+          <textarea id="pDesc" class="input" placeholder="Mô tả ngắn..."></textarea>
+        </div>
+
+        <div style="background:#f9f9f9; padding:12px; border-radius:4px; font-size:12px; color:#666;">
+          ℹ️ Sản phẩm sẽ được lưu vào LocalStorage và hiển thị trong trang “Sản phẩm”.
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeAddProductModal()">Huỷ</button>
+        <button class="btn btn-primary" style="width:auto;" onclick="addProduct()">Lưu sản phẩm</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ========== LOCAL STORAGE ==========
+    const STORAGE_KEY = "techmart_mock_v1";
+
+    function saveApp(){
+      const data = {
+        currentUser: app.currentUser,
+        orders: app.orders,
+        returns: app.returns,
+        products: app.products
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    function loadApp(){
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(!raw) return;
+      try{
+        const data = JSON.parse(raw);
+        app.currentUser = data.currentUser ?? null;
+        app.orders = data.orders ?? app.orders;
+        app.returns = data.returns ?? app.returns;
+        app.products = data.products ?? app.products;
+      }catch(e){
+        console.warn("LocalStorage invalid", e);
+      }
+    }
+
+    // ========== DATA MANAGEMENT ==========
+    const app = {
+      currentUser: null,
+      currentOrderId: null,
+      currentReturnId: null,
+
+      // Mock Users
+      users: {
+        'customer001': {
+          name: 'Nguyễn Văn A',
+          password: '123456',
+          email: 'nguyenvan.a@example.com'
+        }
+      },
+
+      // Mock Products (Catalog)
+      products: [
+        { sku: "SP-001", name: "Laptop Dell XPS 13", price: 2999000, icon: "💻", desc:"Ultrabook mỏng nhẹ", createdAt: Date.now()-400000 },
+        { sku: "SP-002", name: "Chuột Logitech", price: 500000, icon: "🖱️", desc:"Chuột không dây", createdAt: Date.now()-300000 },
+        { sku: "SP-003", name: "Tai nghe Sony WH-1000XM5", price: 899000, icon: "🎧", desc:"Chống ồn", createdAt: Date.now()-200000 },
+        { sku: "SP-004", name: "iPhone 15 Pro", price: 1299000, icon: "📱", desc:"Điện thoại", createdAt: Date.now()-100000 }
+      ],
+
+      // Mock Orders (OMS)
+      orders: [
+        {
+          id: 'DH-2024-001',
+          date: '2024-01-15',
+          status: 'delivered',
+          total: 3499000,
+          customer: 'Nguyễn Văn A',
+          address: '123 Đường ABC, Quận 1, TP.HCM',
+          phone: '0912345678',
+          products: [
+            { id: 1, sku:"SP-001", name: 'Laptop Dell XPS 13', price: 2999000, quantity: 1, image: '💻' },
+            { id: 2, sku:"SP-002", name: 'Chuột logitech', price: 500000, quantity: 1, image: '🖱️' }
+          ],
+          timeline: [
+            { step: 'Đã xác nhận', date: '2024-01-15 10:30', status: 'completed' },
+            { step: 'Đã lấy hàng', date: '2024-01-15 14:00', status: 'completed' },
+            { step: 'Đang vận chuyển', date: '2024-01-16 08:00', status: 'completed' },
+            { step: 'Đã giao hàng', date: '2024-01-17 16:30', status: 'completed' }
+          ]
+        },
+        {
+          id: 'DH-2024-002',
+          date: '2024-01-18',
+          status: 'processing',
+          total: 1299000,
+          customer: 'Nguyễn Văn A',
+          address: '123 Đường ABC, Quận 1, TP.HCM',
+          phone: '0912345678',
+          products: [
+            { id: 3, sku:"SP-004", name: 'iPhone 15 Pro', price: 1299000, quantity: 1, image: '📱' }
+          ],
+          timeline: [
+            { step: 'Đã xác nhận', date: '2024-01-18 09:15', status: 'completed' },
+            { step: 'Đã lấy hàng', date: '2024-01-18 13:45', status: 'completed' },
+            { step: 'Đang vận chuyển', date: '2024-01-19 10:00', status: 'active' },
+            { step: 'Sẽ giao hàng', date: '2024-01-20', status: 'pending' }
+          ]
+        },
+        {
+          id: 'DH-2024-003',
+          date: '2024-01-20',
+          status: 'pending',
+          total: 899000,
+          customer: 'Nguyễn Văn A',
+          address: '123 Đường ABC, Quận 1, TP.HCM',
+          phone: '0912345678',
+          products: [
+            { id: 4, sku:"SP-003", name: 'Tai nghe Sony WH-1000XM5', price: 899000, quantity: 1, image: '🎧' }
+          ],
+          timeline: [
+            { step: 'Chờ xác nhận', date: '2024-01-20 11:20', status: 'active' },
+            { step: 'Sẽ lấy hàng', date: '2024-01-20', status: 'pending' },
+            { step: 'Sẽ vận chuyển', date: '2024-01-21', status: 'pending' },
+            { step: 'Sẽ giao hàng', date: '2024-01-22', status: 'pending' }
+          ]
+        }
+      ],
+
+      // Mock Returns (RMS)
+      returns: [
+        {
+          id: 'DR-2024-001',
+          orderId: 'DH-2024-001',
+          productId: 2,
+          productName: 'Chuột logitech',
+          date: '2024-01-20',
+          reason: 'Sản phẩm lỗi',
+          description: 'Chuột không kết nối được Bluetooth',
+          status: 'completed',
+          result: 'Hoàn tiền thành công',
+          timeline: [
+            { step: 'Tiếp nhận yêu cầu', date: '2024-01-20 14:00', status: 'completed' },
+            { step: 'TMS: Thu hồi hàng', date: '2024-01-21 09:00', status: 'completed' },
+            { step: 'WMS: Kiểm tra hàng', date: '2024-01-22 10:30', status: 'completed' },
+            { step: 'ERP: Hoàn tiền', date: '2024-01-23 15:00', status: 'completed' }
+          ]
+        }
+      ]
+    };
+
+    // ========== AUTHENTICATION ==========
+    function login(){
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('password').value.trim();
+
+      if(app.users[username] && app.users[username].password === password){
+        app.currentUser = username;
+        document.getElementById('loginScreen').classList.add('hidden');
+        document.getElementById('homeScreen').classList.remove('hidden');
+        updateHeader();
+        loadHome();
+        saveApp();
+      } else {
+        alert('Tên người dùng hoặc mật khẩu không chính xác');
+      }
+    }
+
+    function logout(){
+      app.currentUser = null;
+      app.currentOrderId = null;
+      app.currentReturnId = null;
+
+      document.getElementById('loginScreen').classList.remove('hidden');
+      hideAllScreens();
+      document.getElementById('username').value = 'customer001';
+      document.getElementById('password').value = '123456';
+      document.getElementById('breadcrumb').classList.add('hidden');
+
+      saveApp();
+    }
+
+    function updateHeader(){
+      const user = app.users[app.currentUser];
+      document.getElementById('currentUser').textContent = user.name;
+      document.getElementById('userAvatar').textContent = user.name.charAt(0).toUpperCase();
+    }
+
+    // ========== NAVIGATION ==========
+    function hideAllScreens(){
+      document.getElementById('homeScreen').classList.add('hidden');
+      document.getElementById('ordersScreen').classList.add('hidden');
+      document.getElementById('orderDetailScreen').classList.add('hidden');
+      document.getElementById('returnsScreen').classList.add('hidden');
+      document.getElementById('returnDetailScreen').classList.add('hidden');
+      document.getElementById('productsScreen').classList.add('hidden');
+      document.getElementById('systemsScreen').classList.add('hidden');
+    }
+
+    function updateBreadcrumb(path){
+      const bc = document.getElementById('breadcrumb');
+      bc.innerHTML = path;
+      bc.classList.remove('hidden');
+    }
+
+    function goToHome(){
+      if(!app.currentUser) return;
+      hideAllScreens();
+      document.getElementById('homeScreen').classList.remove('hidden');
+      updateBreadcrumb('Trang chủ');
+      loadHome();
+    }
+
+    function goToOrders(){
+      if(!app.currentUser) return;
+      hideAllScreens();
+      document.getElementById('ordersScreen').classList.remove('hidden');
+      updateBreadcrumb('Trang chủ > Đơn hàng');
+      loadOrders();
+    }
+
+    function goToReturns(){
+      if(!app.currentUser) return;
+      hideAllScreens();
+      document.getElementById('returnsScreen').classList.remove('hidden');
+      updateBreadcrumb('Trang chủ > Đổi trả');
+      loadReturns();
+    }
+
+    function goToProducts(){
+      if(!app.currentUser) return;
+      hideAllScreens();
+      document.getElementById('productsScreen').classList.remove('hidden');
+      updateBreadcrumb('Trang chủ > Sản phẩm');
+      loadProducts();
+    }
+
+    function goToSystems(){
+      if(!app.currentUser) return;
+      hideAllScreens();
+      document.getElementById('systemsScreen').classList.remove('hidden');
+      updateBreadcrumb('Trang chủ > Hệ thống');
+      loadSystemsOverview();
+    }
+
+    // ========== HOME PAGE ==========
+    function loadHome(){
+      document.getElementById('greetingName').textContent = app.users[app.currentUser].name;
+      document.getElementById('totalOrders').textContent = app.orders.length;
+      document.getElementById('processingOrders').textContent = app.orders.filter(o => o.status !== 'delivered' && o.status !== 'cancelled').length;
+      document.getElementById('returnRequests').textContent = app.returns.length;
+
+      const html = app.orders.slice(0,3).map(order => renderOrderCard(order)).join('');
+      document.getElementById('ordersGrid').innerHTML = html;
+    }
+
+    // ========== ORDERS PAGE ==========
+    function loadOrders(){
+      const html = app.orders.map(order => renderOrderCard(order)).join('');
+      document.getElementById('allOrdersGrid').innerHTML = html;
+    }
+
+    function renderOrderCard(order){
+      const statusClass = `badge-${order.status}`;
+      const statusText = getStatusText(order.status);
+      return `
+        <div class="card card-clickable order-card" onclick="viewOrderDetail('${order.id}')">
+          <div class="order-info">
+            <h3>${order.id}</h3>
+            <div class="order-item">📅 ${order.date}</div>
+            <div class="order-item">💵 ${order.total.toLocaleString()} đ</div>
+            <div class="order-item">📦 ${order.products.length} sản phẩm</div>
+          </div>
+          <span class="badge ${statusClass}">${statusText}</span>
+        </div>
+      `;
+    }
+
+    function getStatusText(status){
+      const statusMap = {
+        pending: 'Chờ xác nhận',
+        processing: 'Đang xử lý',
+        delivered: 'Đã giao',
+        cancelled: 'Đã hủy'
+      };
+      return statusMap[status] || status;
+    }
+
+    function viewOrderDetail(orderId){
+      app.currentOrderId = orderId;
+      const order = app.orders.find(o => o.id === orderId);
+
+      document.getElementById('detailOrderId').textContent = order.id;
+      document.getElementById('detailOrderDate').textContent = `Ngày đặt: ${order.date}`;
+      document.getElementById('detailOrderTotal').textContent = `Tổng tiền: ${order.total.toLocaleString()} đ`;
+      document.getElementById('detailOrderStatus').textContent = getStatusText(order.status);
+      document.getElementById('detailOrderStatus').className = `badge badge-${order.status}`;
+
+      document.getElementById('detailRecipient').textContent = `${order.customer}\n${order.phone}`;
+      document.getElementById('detailAddress').textContent = order.address;
+      document.getElementById('detailShippingInfo').textContent = `Giao hàng tiêu chuẩn\nDự kiến: ${order.timeline[order.timeline.length-1].date}`;
+
+      const productsHtml = order.products.map(p => `
+        <div class="product-item">
+          <div class="product-image">${p.image || "📦"}</div>
+          <div class="product-info">
+            <h4>${p.name}</h4>
+            <p>SKU: ${p.sku || "-"}</p>
+            <p>Số lượng: ${p.quantity}</p>
+            <div class="product-price">${p.price.toLocaleString()} đ</div>
+          </div>
+        </div>
+      `).join('');
+      document.getElementById('detailProducts').innerHTML = productsHtml;
+
+      const timelineHtml = order.timeline.map((t, i) => `
+        <div class="timeline-item ${t.status === 'active' ? 'active' : ''} ${t.status === 'completed' ? 'completed' : ''}">
+          <div class="timeline-dot">${i + 1}</div>
+          <div class="timeline-content">
+            <h4>${t.step}</h4>
+            <p>${t.date}</p>
+          </div>
+        </div>
+      `).join('');
+      document.getElementById('detailTimeline').innerHTML = timelineHtml;
+
+      // Populate return product select
+      const productOptions = order.products.map(p =>
+        `<option value="${p.id}">${p.name}</option>`
+      ).join('');
+      document.getElementById('returnProductSelect').innerHTML = '<option value="">-- Chọn sản phẩm --</option>' + productOptions;
+
+      hideAllScreens();
+      document.getElementById('orderDetailScreen').classList.remove('hidden');
+      updateBreadcrumb(`Trang chủ > Đơn hàng > ${order.id}`);
+
+      saveApp();
+    }
+
+    // ========== RETURN MANAGEMENT ==========
+    function openReturnModal(){
+      document.getElementById('returnModal').classList.add('active');
+    }
+    function closeReturnModal(){
+      document.getElementById('returnModal').classList.remove('active');
+    }
+
+    function submitReturnRequest(){
+      const productId = parseInt(document.getElementById('returnProductSelect').value, 10);
+      const reason = document.getElementById('returnReason').value;
+      const description = document.getElementById('returnDescription').value.trim();
+
+      if(!productId || !reason || !description){
+        alert('Vui lòng điền đầy đủ thông tin');
+        return;
+      }
+
+      const order = app.orders.find(o => o.id === app.currentOrderId);
+      const product = order.products.find(p => p.id === productId);
+
+      const returnId = `DR-${new Date().getFullYear()}-${String(app.returns.length + 1).padStart(3, '0')}`;
+
+      const now = new Date();
+      const newReturn = {
+        id: returnId,
+        orderId: order.id,
+        productId: productId,
+        productName: product.name,
+        date: now.toISOString().split('T')[0],
+        reason,
+        description,
+        status: 'pending',
+        result: '',
+        timeline: [
+          { step: 'Tiếp nhận yêu cầu', date: now.toLocaleString('vi-VN'), status: 'completed' },
+          { step: 'TMS: Thu hồi hàng', date: 'Sắp tới', status: 'pending' },
+          { step: 'WMS: Kiểm tra hàng', date: 'Sắp tới', status: 'pending' },
+          { step: 'ERP: Hoàn tiền / Nhập kho', date: 'Sắp tới', status: 'pending' }
+        ]
+      };
+
+      app.returns.push(newReturn);
+      saveApp();
+
+      alert('✓ Yêu cầu đổi trả đã được gửi thành công!\nID: ' + returnId);
+      closeReturnModal();
+
+      // Simulate processing steps
+      setTimeout(() => {
+        newReturn.status = 'processing';
+        newReturn.timeline[1].status = 'active';
+        newReturn.timeline[1].date = new Date().toLocaleString('vi-VN');
+        saveApp();
+      }, 1500);
+
+      setTimeout(() => {
+        newReturn.status = 'processing';
+        newReturn.timeline[1].status = 'completed';
+        newReturn.timeline[2].status = 'active';
+        newReturn.timeline[2].date = new Date().toLocaleString('vi-VN');
+        saveApp();
+      }, 4000);
+
+      setTimeout(() => {
+        newReturn.status = 'completed';
+        newReturn.result = 'Hoàn tất xử lý (mô phỏng)';
+        newReturn.timeline[2].status = 'completed';
+        newReturn.timeline[3].status = 'completed';
+        newReturn.timeline[3].date = new Date().toLocaleString('vi-VN');
+        saveApp();
+      }, 6500);
+
+      // Clear form
+      document.getElementById('returnProductSelect').value = '';
+      document.getElementById('returnReason').value = '';
+      document.getElementById('returnDescription').value = '';
+      document.getElementById('originalPackage').checked = false;
+      document.getElementById('allAccessories').checked = false;
+      document.getElementById('usedMinimal').checked = false;
+    }
+
+    function loadReturns(){
+      if(app.returns.length === 0){
+        document.getElementById('returnsList').innerHTML = '';
+        document.getElementById('emptyReturns').classList.remove('hidden');
+      } else {
+        document.getElementById('emptyReturns').classList.add('hidden');
+        const html = app.returns.map(ret => `
+          <div class="return-item" onclick="viewReturnDetail('${ret.id}')">
+            <div class="return-item-header">
+              <span class="return-id">${ret.id}</span>
+              <span class="badge badge-${ret.status === 'completed' ? 'completed' : 'processing'}">
+                ${ret.status === 'completed' ? 'Hoàn tất' : 'Đang xử lý'}
+              </span>
+            </div>
+            <div class="return-reason">Lý do: ${ret.reason}</div>
+            <div class="return-date">Ngày: ${ret.date}${ret.productName ? " • SP: " + ret.productName : ""}</div>
+          </div>
+        `).join('');
+        document.getElementById('returnsList').innerHTML = html;
+      }
+    }
+
+    function viewReturnDetail(returnId){
+      app.currentReturnId = returnId;
+      const ret = app.returns.find(r => r.id === returnId);
+
+      document.getElementById('returnDetailId').textContent = ret.id;
+      document.getElementById('returnDetailDate').textContent = `Ngày tạo: ${ret.date} • Đơn: ${ret.orderId}`;
+      document.getElementById('returnDetailStatus').textContent = ret.status === 'completed' ? 'Hoàn tất' : (ret.status === 'processing' ? 'Đang xử lý' : 'Chờ xử lý');
+      document.getElementById('returnDetailStatus').className = `badge badge-${ret.status === 'completed' ? 'completed' : 'processing'}`;
+      document.getElementById('returnDetailReason').textContent = ret.reason;
+      document.getElementById('returnDetailDescription').textContent = ret.description;
+
+      const timelineHtml = ret.timeline.map((t, i) => `
+        <div class="timeline-item ${t.status === 'active' ? 'active' : ''} ${t.status === 'completed' ? 'completed' : ''}">
+          <div class="timeline-dot">${i + 1}</div>
+          <div class="timeline-content">
+            <h4>${t.step}</h4>
+            <p>${t.date}</p>
+          </div>
+        </div>
+      `).join('');
+      document.getElementById('returnProcessTimeline').innerHTML = timelineHtml;
+
+      hideAllScreens();
+      document.getElementById('returnDetailScreen').classList.remove('hidden');
+      updateBreadcrumb(`Trang chủ > Đổi trả > ${ret.id}`);
+
+      saveApp();
+    }
+
+    // ========== PRODUCTS PAGE ==========
+    function loadProducts(){
+      const q = (document.getElementById("productSearch")?.value || "").trim().toLowerCase();
+      const sort = document.getElementById("productSort")?.value || "newest";
+
+      let arr = [...(app.products || [])];
+
+      if(q){
+        arr = arr.filter(p =>
+          (p.name||"").toLowerCase().includes(q) ||
+          (p.sku||"").toLowerCase().includes(q)
+        );
+      }
+
+      if(sort==="newest") arr.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+      if(sort==="priceAsc") arr.sort((a,b)=>(a.price||0)-(b.price||0));
+      if(sort==="priceDesc") arr.sort((a,b)=>(b.price||0)-(a.price||0));
+      if(sort==="nameAsc") arr.sort((a,b)=>(a.name||"").localeCompare(b.name||"", "vi"));
+
+      const grid = document.getElementById("productsGrid");
+      const empty = document.getElementById("emptyProducts");
+
+      if(!arr.length){
+        grid.innerHTML = "";
+        empty.classList.remove("hidden");
+        return;
+      }
+      empty.classList.add("hidden");
+
+      grid.innerHTML = arr.map(p => `
+        <div class="product-card">
+          <div class="product-top">
+            <div class="product-emoji">${p.icon || "📦"}</div>
+            <div style="flex:1;">
+              <p class="product-name">${p.name}</p>
+              <p class="product-meta">SKU: <b>${p.sku}</b></p>
+              <p class="product-meta">${p.desc ? p.desc : ""}</p>
+              <div class="product-price2">${(p.price||0).toLocaleString()} đ</div>
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function openAddProductModal(){
+      document.getElementById("addProductModal").classList.add("active");
+      document.getElementById("pSku").value = "";
+      document.getElementById("pName").value = "";
+      document.getElementById("pPrice").value = "";
+      document.getElementById("pIcon").value = "";
+      document.getElementById("pDesc").value = "";
+    }
+
+    function closeAddProductModal(){
+      document.getElementById("addProductModal").classList.remove("active");
+    }
+
+    function addProduct(){
+      const sku = (document.getElementById("pSku").value || "").trim();
+      const name = (document.getElementById("pName").value || "").trim();
+      const price = Number(document.getElementById("pPrice").value || 0);
+      const icon = (document.getElementById("pIcon").value || "").trim();
+      const desc = (document.getElementById("pDesc").value || "").trim();
+
+      if(!sku || !name || !price){
+        alert("Vui lòng nhập SKU, Tên và Giá.");
+        return;
+      }
+
+      const exists = (app.products||[]).some(p => (p.sku||"").toLowerCase() === sku.toLowerCase());
+      if(exists){
+        alert("SKU đã tồn tại. Vui lòng chọn SKU khác.");
+        return;
+      }
+
+      app.products.push({
+        sku, name, price,
+        icon: icon || "📦",
+        desc,
+        createdAt: Date.now()
+      });
+
+      saveApp();
+      closeAddProductModal();
+      loadProducts();
+      alert("✓ Đã thêm sản phẩm!");
+    }
+
+    // ========== SYSTEMS OVERVIEW ==========
+    function loadSystemsOverview(){
+      document.getElementById('omsCount').textContent = `Đơn hàng: ${app.orders.length}`;
+      document.getElementById('rmsCount').textContent = `Yêu cầu: ${app.returns.length}`;
+      document.getElementById('tmsCount').textContent = `Lô hàng: ${Math.ceil(app.orders.length * 0.8)}`;
+      document.getElementById('wmsCount').textContent = `Kiểm tra: ${app.returns.length}`;
+
+      document.getElementById('systemOmsOrders').textContent = app.orders.length;
+      document.getElementById('systemRmsReturns').textContent = app.returns.length;
+      document.getElementById('systemTmsShipments').textContent = Math.ceil(app.orders.length * 0.8);
+      document.getElementById('systemWmsInspections').textContent = app.returns.length;
+      document.getElementById('systemProducts').textContent = app.products.length;
+    }
+
+    // ========== INITIALIZATION ==========
+    window.addEventListener('load', () => {
+      loadApp();
+
+      // Default demo creds
+      document.getElementById('username').value = 'customer001';
+      document.getElementById('password').value = '123456';
+
+      // If already logged in -> open home
+      if(app.currentUser){
+        document.getElementById('loginScreen').classList.add('hidden');
+        document.getElementById('homeScreen').classList.remove('hidden');
+        updateHeader();
+        updateBreadcrumb('Trang chủ');
+        loadHome();
+      }
+    });
+
+    // Close modal when clicking outside
+    window.onclick = function(event){
+      const returnModal = document.getElementById('returnModal');
+      if(event.target === returnModal) returnModal.classList.remove('active');
+
+      const addProductModal = document.getElementById('addProductModal');
+      if(event.target === addProductModal) addProductModal.classList.remove('active');
+    };
+  </script>
+</body>
+</html>
